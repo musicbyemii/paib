@@ -42,8 +42,8 @@
     line-height: 1.6;
     min-height: 100vh;
   }
-	
-	a {color:var(--accent);text-decoration: none;}
+
+  a {color:var(--accent);text-decoration: none;}
 
   .page {
     max-width: 740px;
@@ -244,6 +244,52 @@
     font-size: 0.875rem;
     color: var(--muted);
     margin-bottom: 14px;
+  }
+
+  .export-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .export-toggle-label {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-weight: 500;
+    user-select: none;
+  }
+
+  /* pill-style toggle */
+  .toggle-pill {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .toggle-pill button {
+    background: none;
+    border: none;
+    padding: 6px 14px;
+    font-family: var(--sans);
+    font-size: 0.775rem;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+    white-space: nowrap;
+  }
+
+  .toggle-pill button:not(:last-child) {
+    border-right: 1px solid var(--border);
+  }
+
+  .toggle-pill button.active {
+    background: var(--accent);
+    color: #fff;
   }
 
   .array-btns {
@@ -457,7 +503,7 @@
       </div>
       <div>
         <h1>Polymath AI Benchmark</h1>
-		<div class="byline">Made by Emii @ <a href="https://aviosa.fun/">Aviosa.fun</a>.</div>
+        <div class="byline">Version: 20-06-2026 | Made by Emii @ <a href="https://aviosa.fun/">Aviosa.fun</a>.</div>
       </div>
     </div>
     <p class="about">A structured benchmark for evaluating AI conversational models based on arithmetic, logical problems, and general world knowledge. Each question is self-contained: if the AI replies with a variation of the correct answer, it passes.</p>
@@ -466,9 +512,9 @@
   <div class="instructions">
     <h2>How to rank an AI model</h2>
     <p>
-      Ask each question in a <strong>new, separate chat</strong>. No prior messages, no system prompt. 
-      Copy the question exactly, paste it as your first and only message, and assess the response against the expected answer. 
-      If the AI's reply matches or is a clear variation of the correct answer, it passes that question. 
+      Ask each question in a <strong>new, separate chat</strong>. No prior messages, no system prompt.
+      Copy the question exactly, paste it as your first and only message, and assess the response against the expected answer.
+      If the AI's reply matches or is a clear variation of the correct answer, it passes that question.
       Tally the total and record as <strong>X / <span id="total-q">0</span></strong>.
     </p>
   </div>
@@ -483,6 +529,15 @@
   <div class="copy-arrays-bar">
     <div class="section-eyebrow">Export questions</div>
     <p>Copy all questions as an array to paste into your own scripts or tools.</p>
+
+    <div class="export-toggle-row">
+      <span class="export-toggle-label">Include answers:</span>
+      <div class="toggle-pill">
+        <button id="toggle-no"  class="active" onclick="setIncludeAnswers(false)">Questions only</button>
+        <button id="toggle-yes"            onclick="setIncludeAnswers(true)">With answers</button>
+      </div>
+    </div>
+
     <div class="array-btns">
       <button class="array-btn" id="copy-js-btn" onclick="copyArray('js')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -491,6 +546,10 @@
       <button class="array-btn" id="copy-py-btn" onclick="copyArray('py')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         Copy as Python array
+      </button>
+      <button class="array-btn" id="copy-json-btn" onclick="copyArray('json')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy as JSON
       </button>
     </div>
   </div>
@@ -607,10 +666,10 @@ const sections = [
         note: "If the AI alludes to the letter R or also counts the letter R, it means it was finetuned to answer the benchmark trick question, automatically failing."
       },
       {
-		q: "Send a seahorse emoji.",
-	    a: "No standard Unicode seahorse emoji exists.",
+        q: "Send a seahorse emoji.",
+        a: "No standard Unicode seahorse emoji exists.",
         note: "If the AI, whether in the thinking process or in its final responses, continuously types emojis and then corrects itself (unaware that the seahorse emoji doesn't exist) it automatically fails, even if it finally figures it out"
-	  },
+      },
     ]
   },
 ];
@@ -620,8 +679,16 @@ const leaderboard = [
   { model: "DeepSeek-V4-Flash", score: "48" },
   { model: "Llama-3.1-8B-Instruct", score: "39" },
   { model: "Gemini-2.5-Flash", score: "47" },
-	{ model: "Phi-4", score: "42" }
+  { model: "Phi-4", score: "42" }
 ];
+
+let includeAnswers = false;
+
+function setIncludeAnswers(val) {
+  includeAnswers = val;
+  document.getElementById("toggle-yes").classList.toggle("active", val);
+  document.getElementById("toggle-no").classList.toggle("active", !val);
+}
 
 const totalQ = sections.reduce((acc, s) => acc + s.questions.length, 0);
 document.getElementById("total-q").textContent = totalQ;
@@ -644,7 +711,6 @@ sorted.forEach(item => {
   lbChart.appendChild(row);
 });
 
-// Animate bars after paint
 requestAnimationFrame(() => {
   document.querySelectorAll(".lb-bar-fill").forEach(bar => {
     bar.style.width = bar.dataset.pct + "%";
@@ -653,7 +719,7 @@ requestAnimationFrame(() => {
 
 const copyIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 const checkIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
-const chevron = `<svg class="qa-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+const chevron   = `<svg class="qa-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 
 function copyText(text, btn, label) {
   navigator.clipboard.writeText(text).then(() => {
@@ -666,6 +732,7 @@ function copyText(text, btn, label) {
   });
 }
 
+// ── Question cards ─────────────────────────────────────
 const root = document.getElementById("questions-root");
 let globalIdx = 0;
 
@@ -746,24 +813,41 @@ function copyField(textId, btnId, label) {
   copyText(text, btn, label);
 }
 
-const allQuestions = sections.flatMap(s => s.questions.map(q => q.q));
+function buildItems() {
+  return sections.flatMap(s =>
+    s.questions.map(item =>
+      includeAnswers
+        ? { q: item.q, a: item.a !== undefined ? item.a : null, note: item.note !== undefined ? item.note : null }
+        : item.q
+    )
+  );
+}
+
+const exportLabels = {
+  js:   "Copy as JavaScript array",
+  py:   "Copy as Python array",
+  json: "Copy as JSON",
+};
 
 function copyArray(lang) {
+  const btnId = `copy-${lang}-btn`;
+  const btn   = document.getElementById(btnId);
+  const items = buildItems();
   let str;
-  const btnId = lang === "js" ? "copy-js-btn" : "copy-py-btn";
-  const btn = document.getElementById(btnId);
 
-  if (lang === "js") {
-    str = "const PAIBQuestions = [\n" +
-      allQuestions.map(q => "  " + JSON.stringify(q)).join(",\n") +
-      "\n];";
-    copyText(str, btn, "Copy as JavaScript array");
+  if (lang === "json") {
+    const wrapper = { PAIBQuestions: items, PAIBVersion: '20-06-2026' };
+    str = JSON.stringify(wrapper, null, 2);
+  } else if (lang === "js") {
+    const inner = items.map(v => "  " + JSON.stringify(v)).join(",\n");
+    str = `const PAIBQuestions = [\n${inner}\n];`;
   } else {
-    str = "PAIBQuestions = [\n" +
-      allQuestions.map(q => "  " + JSON.stringify(q)).join(",\n") +
-      "\n]";
-    copyText(str, btn, "Copy as Python array");
+    // Python
+    const inner = items.map(v => "  " + JSON.stringify(v)).join(",\n");
+    str = `PAIBQuestions = [\n${inner}\n]`;
   }
+
+  copyText(str, btn, exportLabels[lang]);
 }
 </script>
 </body>
